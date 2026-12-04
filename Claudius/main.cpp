@@ -5,16 +5,19 @@
 #include "Sprite.h"
 #include "Transform.h"
 #include "Image.h"
+#include "main.hpp"
 
 #undef main
 
-// ResourceManager 
+int WIDTH = 500;
+int HEIGHT = 500;
+constexpr int TARGET_FPS = 60;
 
 struct ResourceImpl
 {
 	ResourceImpl(SDL_Renderer* renderer) : renderer(renderer) {};
-	std::vector<std::pair<std::string, SDL_Texture*>> textures;
-	SDL_Renderer* renderer;
+	std::vector<std::pair<std::string, SDL_Texture*>> textures{};
+	SDL_Renderer* renderer = nullptr;
 	SDL_Texture* GetTexture(unsigned int id)
 	{
 		if (id < textures.size())
@@ -24,21 +27,14 @@ struct ResourceImpl
 	}
 };
 
-bool ResourceManager::LoadImageFromFile(Image& image, const std::string &filePath)
+bool ResourceManager::LoadImageFromFile(Image& image, const std::string& filePath)
 {
-	auto it = impl.textures.begin();
-	unsigned int index = 0;
-	while (it != impl.textures.end())
-	{
-		if ((*it).first == filePath)
-		{
-			image.id = index;
-			return true;
-		}
-		it++;
-		index++;
-	}
+	auto it = std::find_if(impl.textures.begin(), impl.textures.end(), [filePath](const std::pair<std::string, SDL_Texture*>& a) {
+		return a.first == filePath;
+		});
+
 	SDL_Surface* surface = SDL_LoadBMP(filePath.c_str());
+
 	if (surface != nullptr)
 	{
 		SDL_Texture* texture = SDL_CreateTextureFromSurface(impl.renderer, surface);
@@ -68,8 +64,7 @@ bool ResourceManager::LoadImageFromFile(Image& image, const std::string &filePat
 
 struct RenderImpl
 {
-	SDL_Renderer* renderer;
-
+	SDL_Renderer* renderer = nullptr;
 };
 
 void RenderManager::Render(const Sprite& sprite, const Transform& trans)
@@ -82,12 +77,13 @@ void RenderManager::Render(const Rectangle& rect, const Color& color, const Tran
 	rectEntries.push_back({ rect, color, trans });
 }
 
+// remove from main 
 void RenderManager::Clear()
 {
 	spriteEntries.clear();
 	rectEntries.clear();
 }
-
+// We dont need that, use SDLK - Pass the imput in to the player. 
 KeyCode TranslateKeyCode(SDL_Keycode code)
 {
 	switch (code)
@@ -133,34 +129,24 @@ KeyCode TranslateKeyCode(SDL_Keycode code)
 int main()
 {
 	SDL_Init(SDL_INIT_EVERYTHING);
-	SDL_Window* window = SDL_CreateWindow("Base", 0, 0, 0, 0, SDL_WindowFlags::SDL_WINDOW_RESIZABLE);
-	if (window == nullptr)
-	{
-		const char* error = SDL_GetError();
-		return 0;
-	}
-	SDL_Renderer* renderer = SDL_CreateRenderer(window, -1, SDL_RendererFlags::SDL_RENDERER_ACCELERATED);
-	if (renderer == nullptr)
-	{
-		const char* error = SDL_GetError();
-		return 0;
-	}
+
+	Window window("Base", 0, 0, 0, 0, SDL_WindowFlags::SDL_WINDOW_RESIZABLE);
+
+	Renderer renderer(window, -1, SDL_RendererFlags::SDL_RENDERER_ACCELERATED);
+
 	bool running = true;
-	
 	RenderManager renderManager;
-	ResourceImpl resourceImpl(renderer);
+	ResourceImpl resourceImpl(renderer.GetRenderer());
 	ResourceManager resourceManager(resourceImpl);
 	Game game(resourceManager);
 
-	int width = 500;
-	int height = 500;
 	std::string title = "";
-	game.Enter(width, height, title);
-	SDL_SetWindowSize(window, width, height);
-	SDL_SetWindowTitle(window, title.c_str());
-	SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
-	
-	float dt = 1.0f / 60.0f;
+	game.Enter(WIDTH, HEIGHT, title);
+	SDL_SetWindowSize(window.GetWindow(), WIDTH, HEIGHT);
+	SDL_SetWindowTitle(window.GetWindow(), title.c_str());
+	SDL_SetWindowPosition(window.GetWindow(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+
+	float dt = 1.f / static_cast<float>(TARGET_FPS);
 	while (running)
 	{
 		SDL_Event e;
@@ -177,9 +163,9 @@ int main()
 		game.Update(dt);
 		game.Render(renderManager);
 
-		SDL_SetRenderDrawColor(renderer,0,0,0,0);
-		SDL_RenderClear(renderer);
-		for (auto &&entry : renderManager.spriteEntries)
+		SDL_SetRenderDrawColor(renderer.GetRenderer(), 0, 0, 0, 0);
+		SDL_RenderClear(renderer.GetRenderer());
+		for (auto&& entry : renderManager.spriteEntries)
 		{
 			if (entry.sprite.image != nullptr)
 			{
@@ -188,35 +174,32 @@ int main()
 							  static_cast<int>(entry.trans.position.y),
 							  static_cast<int>(entry.sprite.image->width),
 							  static_cast<int>(entry.sprite.image->height) };
-				SDL_RenderCopy(renderer, resourceImpl.GetTexture(entry.sprite.image->id), &src, &dst);
+				SDL_RenderCopy(renderer.GetRenderer(), resourceImpl.GetTexture(entry.sprite.image->id), &src, &dst);
 			}
 			else
 			{
-				SDL_SetRenderDrawColor(renderer, entry.sprite.color.r, entry.sprite.color.g, entry.sprite.color.b, entry.sprite.color.a);
+				SDL_SetRenderDrawColor(renderer.GetRenderer(), entry.sprite.color.r, entry.sprite.color.g, entry.sprite.color.b, entry.sprite.color.a);
 				SDL_Rect rect{ static_cast<int>(entry.trans.position.x),
 							   static_cast<int>(entry.trans.position.y),
 							   entry.sprite.source.w,
 							   entry.sprite.source.h };
-				SDL_RenderDrawRect(renderer, &rect);
+				SDL_RenderDrawRect(renderer.GetRenderer(), &rect);
 			}
 		}
 		for (auto&& entry : renderManager.rectEntries)
 		{
-			SDL_SetRenderDrawColor(renderer, entry.color.r, entry.color.g, entry.color.b, entry.color.a);
+			SDL_SetRenderDrawColor(renderer.GetRenderer(), entry.color.r, entry.color.g, entry.color.b, entry.color.a);
 			SDL_Rect rect{ static_cast<int>(entry.trans.position.x),
 						   static_cast<int>(entry.trans.position.y),
 						   entry.rect.w,
 						   entry.rect.h };
 			//SDL_RenderDrawRect(renderer, &rect);	// <- If you want to draw the "outline" of the rectangle.
-			SDL_RenderFillRect(renderer, &rect);  // <- If you want to draw a "filled" rectangle. 
+			SDL_RenderFillRect(renderer.GetRenderer(), &rect);  // <- If you want to draw a "filled" rectangle. 
 		}
-		SDL_RenderPresent(renderer);
+		SDL_RenderPresent(renderer.GetRenderer());
 		renderManager.Clear();
-		SDL_Delay(1000 / 20); //<- "Framerate".
+		SDL_Delay(1000 / (TARGET_FPS / 3)); //<- "Framerate".
 	}
-
-	SDL_DestroyRenderer(renderer);
-	SDL_DestroyWindow(window);
 
 	return 0;
 }

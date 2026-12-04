@@ -52,9 +52,12 @@
     <SdlPlatform Condition="'$(Platform)'=='Win32'">x86</SdlPlatform>
     <SdlLibDir>$(SdlRoot)lib\$(SdlPlatform)\</SdlLibDir>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <RunCodeAnalysis>true</RunCodeAnalysis>
+  </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
-      <WarningLevel>Level3</WarningLevel>
+      <WarningLevel>Level4</WarningLevel>
       <SDLCheck>true</SDLCheck>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpplatest</LanguageStandard>
@@ -102,6 +105,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Apple.h" />
+    <ClInclude Include="main.hpp" />
     <ClInclude Include="Player.h" />
     <ClInclude Include="Collider.h" />
     <ClInclude Include="Color.h" />
