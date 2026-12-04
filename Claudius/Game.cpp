@@ -2,71 +2,77 @@
 
 #include "Game.h"
 #include "RenderManager.h"
-#include <iostream>
 
 Game::Game() : width(1250), height(700)
 {
 	//Player test, moving two players to collide with each other.
-	playerOne.Initialize();
-	apple.Initialize(10, 10);
+	player.Initialize();
+	apple.Initialize();
 }
 
 Game::~Game()
 {
 }
 
-bool Game::Enter(int& width, int& height, std::string& title)
+bool Game::Enter(int& w, int& h, std::string& title)
 {
-	width = this->width;	//1250
-	height = this->height;	// 700
+	w = this->width;	//1250
+	h = this->height;	// 700
 	title = "Snake";
 	return true;
 }
 
 void Game::Update(double dt)
 {
-	playerOne.Update(dt);
+    player.Update(dt);
 
-	// Player colliding on theirself.
-	for (int i = 0; i < playerOne.player_score; i++)
-	{
-		if (playerOne.trans.GetPosition() == playerOne.parts[i].trans.GetPosition())
-		{
-			playerOne.ResetPlayer();
-		}
-	}
+    for (int i = 0; i < player.player_score; i++)
+    {
+        if (player.pos == player.parts[i].pos)
+        {
+            player.Reset();
+        }
+    }
 
-	// Player going out of X bounds.
-	if (playerOne.trans.GetX() > width || playerOne.trans.GetX() < 0)
-	{
-		playerOne.ResetPlayer();
-	}
+    if (player.pos.x > width || player.pos.x < 0)
+    {
+        player.Reset();
+    }
 
-	// Player going out of Y bounds.
-	if (playerOne.trans.GetY() > height || playerOne.trans.GetY() < 0)
-	{
-		playerOne.ResetPlayer();
-	}
+    if (player.pos.y > height || player.pos.y < 0)
+    {
+        player.Reset();
+    }
 
-	// Player collide on apple.
-	if (playerOne.trans.GetPosition() == apple.trans.GetPosition())
-	{
-		playerOne.player_score++;
-		apple.trans.SetPosition((rand() % 125) * 10.0f, (rand() % 70) * 10.0f);
-	}
+    if (player.pos == apple.pos)
+    {
+        int newIndex = player.player_score;
+
+        if (newIndex >= 0 && newIndex < Player::player_size)
+        {
+            Vector2 newPartPos = player.pos;
+
+            if (newIndex > 0)
+            {
+                newPartPos = player.parts[newIndex - 1].pos;
+            }
+
+            player.parts[newIndex].pos = newPartPos;
+
+            player.player_score++;
+        }
+
+        apple.pos = Vector2((rand() % 125) * 10.0f, (rand() % 70) * 10.0f);
+    }
 }
 
 void Game::Render(RenderManager& renderManager)
 {
-	playerOne.Render(renderManager);
+	player.Render(renderManager);
 	apple.Render(renderManager);
 }
 
-void Game::OnKeyDown(KeyCode key)
+void Game::OnKeyDown(SDL_Keycode key)
 {
-	playerOne.OnKeyDown(key);
-}
-
-void Game::OnKeyUp(KeyCode key)
-{
+	player.OnKeyDown(key);
 }

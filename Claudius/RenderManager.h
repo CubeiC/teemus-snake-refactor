@@ -1,6 +1,8 @@
 #pragma once
 
 #include <vector>
+#include "Vector2.h"
+#include "Color.h"
 
 struct Transform;
 struct Rectangle;
@@ -10,16 +12,15 @@ struct RenderManager
 {
 	struct RectEntry
 	{
-		const Rectangle& rect;
-		const Color& color;
-		const Transform& trans;
+		Vector2 pos{};
+		Color col{};
 	};
 
 	std::vector<RectEntry> rectEntries;
 
-	void Render(const Rectangle& rect, const Color& color, const Transform& trans)
+	void Render(const Vector2& pos, const Color& color)
 	{
-		rectEntries.push_back({ rect, color, trans });
+		rectEntries.push_back({ pos, color });
 	}
 
 	void Clear()

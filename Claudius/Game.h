@@ -5,16 +5,17 @@
 #include "KeyCode.h"
 #include "Apple.h"
 #include "Player.h"
+#include "SDL.h"
 
 struct RenderManager;
 struct ResourceManager;
 
 class Game
 {
-	Player playerOne;
+public:
+	Player player;
 	Apple apple;
 
-public:
 	int width;
 	int height;
 
@@ -23,6 +24,5 @@ public:
 	bool Enter(int& width, int& height, std::string& title);
 	void Update(double dt);
 	void Render(RenderManager& rendererManager);
-	void OnKeyDown(KeyCode key);
-	void OnKeyUp(KeyCode key);
+	void OnKeyDown(SDL_Keycode key);
 };
