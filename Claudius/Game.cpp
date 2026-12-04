@@ -4,7 +4,7 @@
 #include "RenderManager.h"
 #include <iostream>
 
-Game::Game(ResourceManager& resourceManager) : m_resourceManager(resourceManager), width(1250), height(700)
+Game::Game() : width(1250), height(700)
 {
 	//Player test, moving two players to collide with each other.
 	playerOne.Initialize();
@@ -25,14 +25,6 @@ bool Game::Enter(int& width, int& height, std::string& title)
 
 void Game::Update(double dt)
 {
-	// dt means delta time.
-	// timer += dt; <- check Game.h
-	// if (timer > updateInterval)
-	//{
-	// update snake movement
-	// timer = 0.0f; or timer -= updateInterval;
-	//}
-
 	playerOne.Update(dt);
 
 	// Player colliding on theirself.
